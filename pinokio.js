@@ -1,5 +1,14 @@
 const fs = require("fs")
+const os = require("os")
 const path = require("path")
+
+// Where the official installers put the binary when `devin` is not on the PATH
+// of the already-running Pinokio process. Resolved here, at load time, so the
+// command can be passed as a plain argv entry and still starts from an absolute
+// path (`%LOCALAPPDATA%` / `$HOME` would not be expanded by every shell).
+const fallbackDevin = process.platform === "win32"
+  ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "devin", "cli", "bin", "devin.exe")
+  : path.join(os.homedir(), ".local", "bin", "devin")
 
 // Both official installers finish by launching Devin's interactive login
 // wizard. End the step as soon as the setup has settled: the binary and PATH
@@ -105,12 +114,20 @@ module.exports = {
   // PATH, which the already-running Pinokio process may not see yet, so fall
   // back to the installer's own entry point when `devin` is not on PATH.
   // Keep the default shells here; `shell: "bash"` produces an empty terminal.
+  //
+  // A request from the agent bar arrives as `args.prompt`, one line pointing at
+  // the message file. Devin reads a positional prompt only after `--` and starts
+  // an interactive session with it; `devin --` without one opens an empty
+  // session, so the flag is always safe. The structured `message` form escapes
+  // the line for us, and leaves it out when there is no request.
   run: [{
     when: "{{which('devin')}}",
     id: "run",
     method: "shell.run",
     params: {
-      message: "devin",
+      message: {
+        _: ["devin", "--", "{{args.prompt || undefined}}"]
+      },
       path: "{{args.cwd}}",
       // Keep stdin attached for the interactive terminal interface.
       input: true
@@ -120,7 +137,9 @@ module.exports = {
     id: "run",
     method: "shell.run",
     params: {
-      message: "\"%LOCALAPPDATA%\\devin\\cli\\bin\\devin.exe\"",
+      message: {
+        _: [fallbackDevin, "--", "{{args.prompt || undefined}}"]
+      },
       path: "{{args.cwd}}",
       input: true
     }
@@ -129,7 +148,9 @@ module.exports = {
     id: "run",
     method: "shell.run",
     params: {
-      message: "\"$HOME/.local/bin/devin\"",
+      message: {
+        _: [fallbackDevin, "--", "{{args.prompt || undefined}}"]
+      },
       path: "{{args.cwd}}",
       input: true
     }

@@ -39,6 +39,8 @@ Install locations used by the plugin's launcher fallback:
 3. Click **Run**. Devin starts in that folder.
 4. On first use, run `/login` inside Devin to authenticate with your Devin account.
 
+When you send a request to the plugin from Pinokio (the message box on the plugin page), the request is passed to Devin as its first message, so the session opens with the work already described instead of empty.
+
 Useful commands inside a session:
 
 ```
